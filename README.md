@@ -84,6 +84,10 @@ This uses the SharePoint Online Management Shell on Windows and signs in separat
 - The archive script skips `.one`, `.onetoc2`, `.onepkg`, and `.aspx` files. Microsoft also documents other unsupported content, including SharePoint agents and the Site Assets library. [File-level archive limitations](https://learn.microsoft.com/en-us/microsoft-365/archive/archive-overview)
 - The archive and unarchive endpoints use Microsoft Graph beta. Microsoft can change these APIs and does not support beta APIs for production use. [Archive API](https://learn.microsoft.com/en-us/graph/api/driveitem-archive?view=graph-rest-beta) · [Unarchive API](https://learn.microsoft.com/en-us/graph/api/driveitem-unarchive?view=graph-rest-beta)
 
+## Automated code scan
+
+GitHub Actions runs two scans on every push. [PSScriptAnalyzer](https://github.com/PowerShell/PSScriptAnalyzer) runs on Windows PowerShell 5.1 and fails on analysis or syntax errors. [Semgrep Community Edition](https://github.com/semgrep/semgrep) runs repository-local generic rules for disabled TLS certificate checks and literal values assigned to the Microsoft 365 client-secret environment variable. It fails on matches. Both jobs report findings in their logs.
+
 ## Author and license
 
 James Yip <jamesyip@jamesyip.com>. Released under the [MIT License](LICENSE).

@@ -1,0 +1,18 @@
+rules:
+  - id: powershell-skip-certificate-check
+    message: Keep TLS certificate validation enabled when making HTTP requests.
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ['**/*.ps1', '**/*.psm1']
+    pattern-regex: |-
+      (?im)^[^#\r\n]*\h-SkipCertificateCheck\b(?!\h*:\h*\$false\b)|^\h*SkipCertificateCheck\h*=\h*\$true\b
+
+  - id: powershell-hardcoded-m365-client-secret
+    message: Supply the Microsoft 365 client secret at runtime through a secret store or a secure prompt.
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ['**/*.ps1', '**/*.psm1']
+    pattern-regex: |-
+      (?im)^\h*\$env:M365_CLIENT_SECRET\h*=(?!=)\h*(?:'[^'\r\n]+'|"[^"$\r\n]+")

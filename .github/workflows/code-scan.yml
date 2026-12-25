@@ -1,0 +1,57 @@
+name: PowerShell code scan
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PSSCRIPTANALYZER_VERSION: '1.25.0'
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Download PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Save-Module -Name PSScriptAnalyzer -Repository PSGallery -RequiredVersion $env:PSSCRIPTANALYZER_VERSION -Path $env:RUNNER_TEMP
+
+      - name: Scan with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          if ($PSVersionTable.PSEdition -ne 'Desktop' -or $PSVersionTable.PSVersion -lt [version]'5.1') {
+              throw 'This scan requires Windows PowerShell 5.1.'
+          }
+
+          $manifest = Join-Path $env:RUNNER_TEMP "PSScriptAnalyzer/$env:PSSCRIPTANALYZER_VERSION/PSScriptAnalyzer.psd1"
+          Import-Module $manifest
+
+          $findings = @(Invoke-ScriptAnalyzer -Path $env:GITHUB_WORKSPACE -Recurse)
+          $findings | Format-List ScriptName, Line, Severity, RuleName, Message
+          $errors = @($findings | Where-Object Severity -in 'Error', 'ParseError')
+          if ($errors.Count) {
+              throw "PSScriptAnalyzer reported $($errors.Count) error(s)."
+          }
+
+  semgrep:
+    name: Semgrep Community Edition
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Scan with Semgrep CE
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep"
+          "$RUNNER_TEMP/semgrep/bin/python" -m pip --disable-pip-version-check install semgrep==1.190.0
+          # Report locations without printing matched source, which could contain credentials.
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan --oss-only --metrics off --error --json --config .github/semgrep/powershell.yml . |
+            jq -c '.results[] | {rule: .check_id, path, line: .start.line}'

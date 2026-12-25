@@ -30,6 +30,8 @@ function Request-Token([hashtable]$Body) {
 }
 
 function Connect-Graph {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingConvertToSecureStringWithPlainText', '',
+        Justification = 'The optional client secret is injected at runtime through M365_CLIENT_SECRET. Environment variables are strings.')]
     param(
         [string]$TenantId,
         [string]$ClientId,
